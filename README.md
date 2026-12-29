@@ -74,13 +74,15 @@ PCL    >= 1.8,   Follow [PCL Installation](https://pointclouds.org/downloads/#li
 
 Eigen  >= 3.3.4, Follow [Eigen Installation](http://eigen.tuxfamily.org/index.php?title=Main_Page).
 
-### <span id="1.3">1.3. **livox_ros_driver2**</span>
+### <span id="1.3">1.3. **livox_ros_driver2** (optional)</span>
+Only needed for Livox LiDARs through the ``` livox_ros_driver2/CustomMsg ``` message (``` lidar_type: 1 ```). Velodyne, Ouster and PointCloud2 inputs do not need it.
 Follow [livox_ros_driver2 Installation](https://github.com/Livox-SDK/livox_ros_driver2).
 
 You can also use the one I modified [livox_ros_driver2](https://github.com/Ericsii/livox_ros_driver2/tree/feature/use-standard-unit)
 
 *Remarks:*
-- Since the FAST-LIO must support Livox serials LiDAR firstly, so the **livox_ros_driver** must be installed and **sourced** before run any FAST-LIO launch file.
+- The driver is **auto-detected at build time**. It is not declared in ``` package.xml ```, so colcon will not build it first: build it in its own workspace and **source** that workspace **before** building FAST-LIO. The CMake output says ``` Livox CustomMsg support ENABLED ``` or ``` DISABLED ```.
+- If FAST-LIO was built without the driver and ``` lidar_type: 1 ``` is set, the node logs an error and exits with a non-zero code. Install the driver, source it, and rebuild FAST-LIO.
 - How to source? The easiest way is add the line ``` source $Licox_ros_driver_dir$/devel/setup.bash ``` to the end of file ``` ~/.bashrc ```, where ``` $Licox_ros_driver_dir$ ``` is the directory of the livox ros driver workspace (should be the ``` ws_livox ``` directory if you completely followed the livox official document).
 
 
@@ -95,7 +97,7 @@ Clone the repository and colcon build:
     colcon build --symlink-install
     . ./install/setup.bash # use setup.zsh if use zsh
 ```
-- **Remember to source the livox_ros_driver before build (follow [1.3 livox_ros_driver](#1.3))**
+- Only for Livox ``` lidar_type: 1 ```: source the workspace containing livox_ros_driver2 before building (follow [1.3 livox_ros_driver2](#1.3))
 - If you want to use a custom build of PCL, add the following line to ~/.bashrc
 ```export PCL_ROOT={CUSTOM_PCL_PATH}```
 ## 3. Directly run

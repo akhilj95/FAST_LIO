@@ -59,8 +59,13 @@ find_package(std_srvs REQUIRED)
 find_package(visualization_msgs REQUIRED)
 find_package(pcl_ros REQUIRED)
 find_package(pcl_conversions REQUIRED)
-find_package(livox_ros_driver2 REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
+
+## Optional: Livox CustomMsg support (lidar_type: 1, livox_ros_driver2/CustomMsg).
+## livox_ros_driver2 is NOT a hard dependency. It is auto-detected here, so it must be
+## built in a workspace that is sourced BEFORE building fast_lio (an underlay); it is
+## deliberately not declared in package.xml, so colcon will not order it for us.
+find_package(livox_ros_driver2 QUIET)
 
 set(dependencies
   rclcpp
@@ -73,7 +78,6 @@ set(dependencies
   visualization_msgs
   pcl_ros
   pcl_conversions
-  livox_ros_driver2
 )
 
 # Thirdparty libraries
@@ -114,6 +118,15 @@ else()
 endif()
 
 ament_target_dependencies(fastlio_mapping ${dependencies})
+
+if(livox_ros_driver2_FOUND)
+  message(STATUS "fast_lio: livox_ros_driver2 found -- Livox CustomMsg support ENABLED (lidar_type: 1)")
+  target_compile_definitions(fastlio_mapping PRIVATE HAVE_LIVOX)
+  ament_target_dependencies(fastlio_mapping livox_ros_driver2)
+else()
+  message(STATUS "fast_lio: livox_ros_driver2 NOT found -- Livox CustomMsg support DISABLED (lidar_type: 1 will exit with an error). "
+                 "To enable it, build livox_ros_driver2 in a workspace, source it, then rebuild fast_lio.")
+endif()
 
 # ---------------- Install --------------- #
 install(TARGETS fastlio_mapping

@@ -38,6 +38,7 @@
 #include <thread>
 #include <fstream>
 #include <csignal>
+#include <stdexcept>
 #include <chrono>
 #include <unistd.h>
 #include <Python.h>
@@ -59,7 +60,9 @@
 #include <tf2_ros/transform_broadcaster.h>
 #include <geometry_msgs/msg/transform_stamped.hpp>
 #include <geometry_msgs/msg/vector3.hpp>
+#ifdef HAVE_LIVOX
 #include <livox_ros_driver2/msg/custom_msg.hpp>
+#endif
 #include "preprocess.h"
 #include <ikd-Tree/ikd_Tree.h>
 
@@ -308,6 +311,7 @@ void standard_pcl_cbk(const sensor_msgs::msg::PointCloud2::UniquePtr msg)
 
 double timediff_lidar_wrt_imu = 0.0;
 bool   timediff_set_flg = false;
+#ifdef HAVE_LIVOX
 void livox_pcl_cbk(const livox_ros_driver2::msg::CustomMsg::UniquePtr msg) 
 {
     mtx_buffer.lock();
@@ -346,6 +350,7 @@ void livox_pcl_cbk(const livox_ros_driver2::msg::CustomMsg::UniquePtr msg)
     mtx_buffer.unlock();
     sig_buffer.notify_all();
 }
+#endif  // HAVE_LIVOX
 
 void imu_cbk(const sensor_msgs::msg::Imu::UniquePtr msg_in)
 {
@@ -871,6 +876,16 @@ public:
         this->get_parameter_or<vector<double>>("mapping.extrinsic_R", extrinR, vector<double>());
 
         RCLCPP_INFO(this->get_logger(), "p_pre->lidar_type %d", p_pre->lidar_type);
+#ifndef HAVE_LIVOX
+        if (p_pre->lidar_type == AVIA)
+        {
+            RCLCPP_FATAL(this->get_logger(),
+                "preprocess.lidar_type is 1 (Livox CustomMsg) but fast_lio was built WITHOUT "
+                "livox_ros_driver2. Build livox_ros_driver2 in a workspace, source it, and rebuild "
+                "fast_lio to enable it, or choose another lidar_type.");
+            throw std::runtime_error("fast_lio built without livox_ros_driver2 (lidar_type 1)");
+        }
+#endif
 
         path.header.stamp = this->get_clock()->now();
         path.header.frame_id ="camera_init";
@@ -918,11 +933,13 @@ public:
             cout << "~~~~"<<ROOT_DIR<<" doesn't exist" << endl;
 
         /*** ROS subscribe initialization ***/
+#ifdef HAVE_LIVOX
         if (p_pre->lidar_type == AVIA)
         {
             sub_pcl_livox_ = this->create_subscription<livox_ros_driver2::msg::CustomMsg>(lid_topic, 20, livox_pcl_cbk);
         }
         else
+#endif
         {
             sub_pcl_pc_ = this->create_subscription<sensor_msgs::msg::PointCloud2>(lid_topic, rclcpp::SensorDataQoS(), standard_pcl_cbk);
         }
@@ -1137,7 +1154,9 @@ private:
     rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr pubPath_;
     rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr sub_imu_;
     rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr sub_pcl_pc_;
+#ifdef HAVE_LIVOX
     rclcpp::Subscription<livox_ros_driver2::msg::CustomMsg>::SharedPtr sub_pcl_livox_;
+#endif
 
     std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
     rclcpp::TimerBase::SharedPtr timer_;
@@ -1160,7 +1179,19 @@ int main(int argc, char** argv)
 
     signal(SIGINT, SigHandle);
 
-    rclcpp::spin(std::make_shared<LaserMappingNode>());
+    std::shared_ptr<LaserMappingNode> node;
+    try
+    {
+        node = std::make_shared<LaserMappingNode>();
+    }
+    catch (const std::runtime_error &e)
+    {
+        // Startup/configuration error (e.g. lidar_type 1 without Livox support).
+        std::cerr << "fastlio_mapping: startup failed: " << e.what() << std::endl;
+        rclcpp::shutdown();
+        return 1;
+    }
+    rclcpp::spin(node);
 
     if (rclcpp::ok())
         rclcpp::shutdown();

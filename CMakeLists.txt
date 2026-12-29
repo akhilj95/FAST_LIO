@@ -148,4 +148,8 @@ install(
   DESTINATION share/${PROJECT_NAME}
 )
 
+install(PROGRAMS scripts/hesai_qt128_bridge.py
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 ament_package()

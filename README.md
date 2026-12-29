@@ -142,6 +142,16 @@ Edit ``` config/avia.yaml ``` to set the below parameters:
 - The extrinsic parameters in FAST-LIO is defined as the LiDAR's pose (position and rotation matrix) in IMU body frame (i.e. the IMU is the base frame). They can be found in the official manual.
 - FAST-LIO produces a very simple software time sync for livox LiDAR, set parameter ```time_sync_en``` to ture to turn on. But turn on **ONLY IF external time synchronization is really not possible**, since the software time sync cannot make sure accuracy.
 
+### 3.3 For Hesai QT128 + Xsens IMU
+
+``` scripts/hesai_qt128_bridge.py ``` converts ``` /hesai/points ``` and ``` /imu/data ``` into FAST-LIO's input format and publishes gravity-aligned ``` odom->base_link ``` TF, ``` /lio_odom ``` and ``` /lio_pose ``` (see the header of the script and ``` config/hesai_qt128.yaml ```).
+
+```bash
+ros2 launch fast_lio mapping_hesai_qt128.launch.py
+```
+
+For a bag, add ``` use_sim_time:=true ``` and play it with ``` ros2 bag play <bag> --clock ```.
+
 ### 3.4 PCD file save
 
 Set ``` pcd_save_enable ``` in launchfile to ``` 1 ```. All the scans (in global frame) will be accumulated and saved to the file ``` FAST_LIO/PCD/scans.pcd ``` after the FAST-LIO is terminated. ```pcl_viewer scans.pcd``` can visualize the point clouds.

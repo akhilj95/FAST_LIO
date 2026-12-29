@@ -98,6 +98,7 @@ Clone the repository and colcon build:
     . ./install/setup.bash # use setup.zsh if use zsh
 ```
 - Only for Livox ``` lidar_type: 1 ```: source the workspace containing livox_ros_driver2 before building (follow [1.3 livox_ros_driver2](#1.3))
+- CPU cores used for the parallel matching loop: set ``` MP_CORES ``` near the top of ``` CMakeLists.txt ``` (a positive integer, or ``` "auto" ``` to choose from the host's core count). Rebuild after changing it.
 - If you want to use a custom build of PCL, add the following line to ~/.bashrc
 ```export PCL_ROOT={CUSTOM_PCL_PATH}```
 ## 3. Directly run
